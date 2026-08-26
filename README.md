@@ -1,50 +1,191 @@
-# Welcome to your Expo app 👋
+# Ask ADZA
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Ask ADZA is an Expo React Native app for AI-powered advisory chat, subscription onboarding, and user account management. The app is built with Expo Router and uses a backend API for auth, chat, subscriptions, and settings.
 
-## Get started
+## What the system does
 
-1. Install dependencies
+### Authentication and onboarding
+- Email/password sign up, login, password reset, and email verification flows
+- Google sign-in through the native Google Sign-In SDK
+- Country selection and plan selection gated by onboarding
+- Session restoration and auth deep-link handling
+- Sign-out and account deletion flows
 
-   ```bash
-   npm install
-   ```
+### Chat experience
+- Create and continue AI chats by perspective
+- Usage meter for monthly credit consumption
+- Citation displays and message metadata
+- Feedback collection on assistant answers
+- Chat sharing via share token links
 
-2. Start the app
+### Subscription and billing
+- Plan selection by billing frequency and currency
+- Stripe payment intent flow when card payment is required
+- Active subscription checks and plan gating
+- Upgrade flow for existing active users
+- Subscription cancellation handling
+- Google Play subscription management link for Android
 
-   ```bash
-   npx expo start
-   ```
+### Settings and account management
+- Account details display
+- Theme, notifications, chat-history, and export settings
+- Privacy policy and delete-account flows
+- Local session and auth state management
 
-In the output, you'll find options to open the app in a
+## Tech stack
+- Expo SDK 54
+- React Native / Expo Router
+- TanStack Query for async data
+- Stripe React Native for payments
+- Google Sign-In native SDK
+- Expo Secure Store for token persistence
+- React Hook Form + Zod for forms
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Project structure
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- app/ - screen routes and app-level navigation
+- components/ - UI, auth, chat, billing, and shared controls
+- hooks/ - auth deep-link, chat, theme, and subscription access logic
+- lib/ - API clients, session logic, auth helpers, validation, and types
+- constants/ - theme, currencies, countries, perspectives, and static data
+- docs/ - API and product documentation
+- scripts/ - project setup utilities
 
-## Get a fresh project
+## Environment variables
 
-When you're ready, run:
+Create a local `.env` file based on [.env.example](.env.example) and fill in the values required for your environment.
+
+Required variables:
 
 ```bash
-npm run reset-project
+EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=your_google_web_client_id
+EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME=your_ios_url_scheme
+EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=your_stripe_test_key
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Optional overrides:
 
-## Learn more
+```bash
+EXPO_PUBLIC_API_BASE_URL=https://api.askadza.com
+EXPO_PUBLIC_WEB_ORIGIN=https://www.askadza.com
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Important configuration notes
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+### Google Sign-In
+Google Sign-In is a native module and does not work in Expo Go. It requires:
+- a real Google OAuth web client ID
+- a native iOS URL scheme for iOS builds
+- an EAS development client or production native build
 
-## Join the community
+The app guards the button behind `isGoogleSignInAvailable`, so the sign-in button stays disabled when native config is missing.
 
-Join our community of developers creating universal apps.
+### Stripe
+Stripe is configured via `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`. The app will only initialize Stripe when a payment intent actually requires a card step.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Running the app
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the local Expo app:
+
+```bash
+npx expo start
+```
+
+For Android emulator/device:
+
+```bash
+npx expo start --android
+```
+
+For iOS simulator:
+
+```bash
+npx expo start --ios
+```
+
+For web:
+
+```bash
+npx expo start --web
+```
+
+## Development build / native testing
+
+For Google Sign-In and other native features, use a development client build instead of Expo Go.
+
+Build Android development client:
+
+```bash
+npx eas-cli build --profile development --platform android
+```
+
+Then run the dev client app with:
+
+```bash
+npx expo start --dev-client
+```
+
+## Production build
+
+For release testing, use the production EAS profile:
+
+```bash
+npx eas-cli build --profile production --platform android
+```
+
+This is the profile used for Play Store submission and production validation.
+
+## Main user flows
+
+### Login
+- Email/password sign in
+- Google sign-in button
+- Password reset link
+- Email verification handling
+
+### Onboarding
+- Country selection
+- Plan selection
+- Subscription gating for signed-in users
+
+### Chat
+- Start new chat
+- Select perspective
+- Send message
+- View citations and artifacts
+- Use usage meter and plan upgrade paths when credits are exhausted
+
+### Settings
+- Edit preferences
+- Check plan state
+- Cancel subscription
+- Open Google Play subscription management
+- Delete account
+
+## Known implementation notes
+- The app expects a backend API at `https://api.askadza.com` by default.
+- Google Sign-In is configured only when the project environment is supplied correctly.
+- Some billing logic is gated by backend responses that may return no-payment states instead of forcing a Stripe card flow.
+- Free plan is kept as an account state, but not treated as a card-payment upgrade choice for active users.
+
+## Linting and validation
+
+```bash
+npm run lint
+```
+
+Type-check the project:
+
+```bash
+npx tsc --noEmit
+```
+
+## Notes
+
+This repository is a custom Expo app for Ask ADZA and is not the default starter template. Most product behavior is implemented in the routed screens under [app](app), shared UI under [components](components), and API/session logic under [lib](lib).
