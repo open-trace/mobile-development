@@ -1,0 +1,50 @@
+import { api } from '@/lib/api/client';
+import type { BillingFrequency, Plan, PlanType, Subscription } from '@/lib/types/api';
+
+export async function getPlans(currency?: string) {
+  const result = await api.get<Plan[]>('/subscriptions/plans', currency ? { currency } : undefined);
+  if (__DEV__ && !Array.isArray(result)) {
+    console.warn('[api] GET /subscriptions/plans returned an unexpected shape:', JSON.stringify(result));
+  }
+  return result;
+}
+
+export async function isActive() {
+  const raw = await api.get<{ isActive?: boolean } | boolean>('/subscriptions/is-active');
+  return { isActive: typeof raw === 'boolean' ? raw : raw.isActive ?? false };
+}
+
+export async function getCurrentSubscription() {
+  const raw = await api.get<{ subscription?: Subscription | null } & Partial<Subscription>>('/subscriptions/current');
+  return { subscription: raw?.subscription ?? (raw?.planType ? (raw as Subscription) : null) };
+}
+
+export async function selectPlan(input: { planType: PlanType; billingFrequency?: BillingFrequency }) {
+  const raw = await api.post<{ subscription?: Subscription } & Partial<Subscription>>('/subscriptions/select', input);
+  return { subscription: raw?.subscription ?? (raw?.planType ? (raw as Subscription) : null) };
+}
+
+export async function upgradePlan(input: { planType: PlanType; billingFrequency?: BillingFrequency }) {
+  const raw = await api.post<{ subscription?: Subscription } & Partial<Subscription>>('/payments/upgrade', input);
+  return { subscription: raw?.subscription ?? (raw?.planType ? (raw as Subscription) : null) };
+}
+
+export interface PaymentIntentResponse {
+  clientSecret?: string;
+  paymentIntentId?: string;
+  requiresPayment?: boolean;
+  publishableKey: string;
+}
+
+export function createPaymentIntent() {
+  return api.post<PaymentIntentResponse>('/payments/create-intent');
+}
+
+export function cancelSubscription() {
+  return api.post<{ subscription?: Subscription }>('/subscriptions/cancel');
+}
+
+export function confirmPayment(paymentIntentId: string) {
+  return api.post<{ subscription?: Subscription } & Partial<Subscription>>('/payments/confirm', { paymentIntentId });
+}
+
