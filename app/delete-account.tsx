@@ -28,7 +28,7 @@ export default function DeleteAccountScreen() {
     router.replace('/(auth)/login');
   };
 
-  const confirmAndDelete = (run: () => Promise<void>) => {
+  const confirmAndDelete = (run: () => Promise<unknown>) => {
     Alert.alert(
       'Delete your account?',
       'Deleting your account cancels your subscription immediately. Your account, chats, and any remaining account credit are permanently removed. This cannot be undone.',

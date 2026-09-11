@@ -40,8 +40,16 @@ export function createPaymentIntent() {
   return api.post<PaymentIntentResponse>('/payments/create-intent');
 }
 
+export interface CancellationResponse {
+  message: string;
+  cancellation: {
+    cancelAtPeriodEnd: boolean;
+    expiresAt: string;
+  };
+}
+
 export function cancelSubscription() {
-  return api.post<{ subscription?: Subscription }>('/subscriptions/cancel');
+  return api.post<CancellationResponse>('/payments/cancel');
 }
 
 export function confirmPayment(paymentIntentId: string) {

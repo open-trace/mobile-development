@@ -21,13 +21,15 @@ import { SessionProvider, useSession } from '@/lib/auth/SessionContext';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function AuthGate({ children }: { children: React.ReactNode }) {
-  const { status, countryConfirmed } = useSession();
+  const { status, countryConfirmed, user } = useSession();
   const segments = useSegments();
 
-  const topSegment = segments[0];
+  const topSegment = segments[0] as string | undefined;
+  const secondSegment = segments[1] as string | undefined;
   const inAuthGroup = topSegment === '(auth)';
   const inOnboardingGroup = topSegment === '(onboarding)';
   const isShareRoute = topSegment === 'share';
+  const isPrivacyRoute = topSegment === 'privacy';
 
   const subscriptionQuery = useQuery({
     queryKey: ['subscriptions', 'is-active'],
@@ -36,8 +38,8 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     staleTime: 60_000,
   });
 
-  // /share/[token] and the (auth) group are the only routes exempt from every gate.
-  if (isShareRoute) return <>{children}</>;
+  // /share/[token], /privacy, and the (auth) group are exempt from every gate.
+  if (isShareRoute || isPrivacyRoute) return <>{children}</>;
 
   if (status === 'loading') return null;
 
@@ -48,7 +50,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
   // Gate 2: country required (also covers a restored stale session missing a country).
   if (!countryConfirmed) {
-    if (topSegment !== '(onboarding)' || segments[1] !== 'select-country') {
+    if (topSegment !== '(onboarding)' || secondSegment !== 'select-country') {
       return <Redirect href="/(onboarding)/select-country" />;
     }
     return <>{children}</>;
@@ -57,15 +59,26 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   // Gate 3: active subscription (true for both "active" and "past_due").
   if (subscriptionQuery.isPending) return null;
   if (subscriptionQuery.data?.isActive === false) {
-    if (topSegment !== '(onboarding)' || segments[1] !== 'select-plan') {
+    if (topSegment !== '(onboarding)' || secondSegment !== 'select-plan') {
       return <Redirect href="/(onboarding)/select-plan" />;
+    }
+    return <>{children}</>;
+  }
+
+  // Gate 4: Onboarding form required (termsAcceptedAt is null until onboarding is completed).
+  if (!user?.termsAcceptedAt) {
+    if (topSegment !== '(onboarding)' || secondSegment !== 'onboarding') {
+      if (topSegment === '(onboarding)' && secondSegment === 'select-plan') {
+        return <>{children}</>;
+      }
+      return <Redirect href={"/(onboarding)/onboarding" as any} />;
     }
     return <>{children}</>;
   }
 
   // Fully onboarded: don't let a signed-in, gated-clear user linger on auth/onboarding screens.
   // Chat is the app's home now — no tab bar, navigation happens through the sidebar (ChatDrawer).
-  const changingPlan = inOnboardingGroup && segments[1] === 'select-plan' && subscriptionQuery.data?.isActive === true;
+  const changingPlan = inOnboardingGroup && secondSegment === 'select-plan' && subscriptionQuery.data?.isActive === true;
   if (inAuthGroup || (inOnboardingGroup && !changingPlan)) return <Redirect href="/chat/new" />;
 
   return <>{children}</>;

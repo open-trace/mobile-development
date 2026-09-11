@@ -30,6 +30,7 @@ function extractServerMessage(body?: ApiErrorBody): string {
 export class ApiError extends Error {
   status: number;
   code?: string;
+  missing?: string[];
   errors?: Record<string, string[]>;
   usage?: ApiErrorBody['usage'];
 
@@ -41,6 +42,7 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
     this.code = body?.code;
+    this.missing = body?.missing;
     this.errors = body?.errors;
     this.usage = body?.usage;
   }

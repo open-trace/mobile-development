@@ -6,14 +6,25 @@ import { ApiError, OfflineError } from '@/lib/api/client';
 export function describeError(error: unknown): string {
   if (error instanceof OfflineError) return error.message;
   if (error instanceof ApiError) {
-    if (error.status === 400) return error.message || 'Check the highlighted fields and try again.';
+    if (error.status === 400) {
+      if (error.missing && error.missing.length > 0) {
+        return error.message
+          ? `${error.message}: ${error.missing.join(', ')}`
+          : `Please accept all required acknowledgements: ${error.missing.join(', ')}`;
+      }
+      return error.message || 'Check the highlighted fields and try again.';
+    }
     // A 401 means two different things depending on where it came from: on a protected route it's
     // "your session expired" (no server message expected); on login/signup/etc. it's the backend
     // rejecting bad credentials with its own message (e.g. "Incorrect password") — always prefer
     // that over the generic fallback so the real reason is never hidden.
     if (error.status === 401) return error.message || 'Your session expired. Please sign in again.';
     if (error.status === 402) return 'Your subscription is inactive.';
-    if (error.status === 403) return error.message || "You don't have access to do that.";
+    if (error.status === 403) {
+      if (error.code === 'COUNTRY_REQUIRED') return 'Please select your country to continue.';
+      if (error.code === 'ONBOARDING_REQUIRED') return 'Please complete onboarding to continue.';
+      return error.message || "You don't have access to do that.";
+    }
     if (error.status === 404) return error.message || 'Not found.';
     if (error.status === 410) return 'This export has expired. Ask for it again to create a new download.';
     if (error.status === 429) return error.message || "You're out of credits for this month.";

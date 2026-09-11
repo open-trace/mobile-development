@@ -5,6 +5,7 @@ export default function OnboardingLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="select-country" />
       <Stack.Screen name="select-plan" />
+      <Stack.Screen name="onboarding" />
     </Stack>
   );
 }

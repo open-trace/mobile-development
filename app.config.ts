@@ -40,6 +40,30 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     [
+      'expo-build-properties',
+      {
+        android: {
+          enableProguardInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: false,
+          extraProguardRules: `
+            # Stripe
+            -keep class com.stripe.android.** { *; }
+            -dontwarn com.stripe.android.**
+
+            # Google Play Services & Google Sign-In
+            -keep class com.google.android.gms.** { *; }
+            -dontwarn com.google.android.gms.**
+
+            # OkHttp / Okio / Network dependencies
+            -dontwarn okhttp3.**
+            -dontwarn okio.**
+            -dontwarn javax.annotation.**
+            -dontwarn org.conscrypt.**
+          `,
+        },
+      },
+    ],
+    [
       'expo-splash-screen',
       {
         image: './assets/images/logo.jpeg',

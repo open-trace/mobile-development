@@ -87,9 +87,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           setStatus('signedOut');
           return;
         }
-        if (error instanceof ApiError && error.status === 403 && error.code === 'COUNTRY_REQUIRED') {
+        if (error instanceof ApiError && error.status === 403 && (error.code === 'COUNTRY_REQUIRED' || error.code === 'ONBOARDING_REQUIRED')) {
           // The token is valid; the backend is telling us to complete onboarding first.
-          // Keep the session alive so AuthGate can reach PATCH /users/country.
+          // Keep the session alive so AuthGate can reach PATCH /users/country or POST /users/onboarding.
           setStatus('signedIn');
           return;
         }

@@ -73,16 +73,49 @@ export default function SettingsScreen() {
           <>
             <View style={styles.field}>
               <Text style={[styles.fieldLabel, { color: colors.icon }]}>Name</Text>
-              <Text style={[styles.value, { color: colors.ink }]}>{user.name}</Text>
+              <Text style={[styles.value, { color: colors.ink }]}>{user.name || '—'}</Text>
             </View>
             <View style={styles.field}>
               <Text style={[styles.fieldLabel, { color: colors.icon }]}>Email</Text>
-              <Text style={[styles.value, { color: colors.ink }]}>{user.email}</Text>
+              <Text style={[styles.value, { color: colors.ink }]}>{user.email || '—'}</Text>
             </View>
             <View style={styles.field}>
               <Text style={[styles.fieldLabel, { color: colors.icon }]}>Country</Text>
-              <Text style={[styles.value, { color: colors.ink }]}>{user.country}</Text>
+              <Text style={[styles.value, { color: colors.ink }]}>{user.country || 'Not set'}</Text>
             </View>
+            {(user.profession ?? user.role) ? (
+              <View style={styles.field}>
+                <Text style={[styles.fieldLabel, { color: colors.icon }]}>Role / Profession</Text>
+                <Text style={[styles.value, { color: colors.ink }]}>{user.profession ?? user.role}</Text>
+              </View>
+            ) : null}
+            {user.organization ? (
+              <View style={styles.field}>
+                <Text style={[styles.fieldLabel, { color: colors.icon }]}>Organization</Text>
+                <Text style={[styles.value, { color: colors.ink }]}>{user.organization}</Text>
+              </View>
+            ) : null}
+            {user.intendedUsage ? (
+              <View style={styles.field}>
+                <Text style={[styles.fieldLabel, { color: colors.icon }]}>Intended Usage</Text>
+                <Text style={[styles.value, { color: colors.ink }]}>{user.intendedUsage}</Text>
+              </View>
+            ) : null}
+            {user.termsAcceptedAt ? (
+              <View style={styles.field}>
+                <Text style={[styles.fieldLabel, { color: colors.icon }]}>Onboarding Completed</Text>
+                <Text style={[styles.value, { color: colors.ink }]}>
+                  {(() => {
+                    try {
+                      const d = new Date(user.termsAcceptedAt);
+                      return isNaN(d.getTime()) ? 'Completed' : d.toLocaleDateString();
+                    } catch {
+                      return 'Completed';
+                    }
+                  })()}
+                </Text>
+              </View>
+            ) : null}
           </>
         ) : (
           <Text style={{ color: colors.icon }}>Loading…</Text>
@@ -96,23 +129,23 @@ export default function SettingsScreen() {
           <Text style={{ color: colors.icon }}>Loading…</Text>
         ) : (
           <>
-            <PreferenceRow label="Dark theme">
+            <PreferenceRow label="Dark theme" color={colors.ink}>
               <Switch value={settings.theme === 'dark'} onValueChange={(value) => void saveSettings({ theme: value ? 'dark' : 'light' })} />
             </PreferenceRow>
-            <PreferenceRow label="Notifications">
-              <Switch value={settings.notifications} onValueChange={(value) => void saveSettings({ notifications: value })} />
+            <PreferenceRow label="Notifications" color={colors.ink}>
+              <Switch value={Boolean(settings.notifications)} onValueChange={(value) => void saveSettings({ notifications: value })} />
             </PreferenceRow>
-            <PreferenceRow label="Chat history">
-              <Switch value={settings.chatHistoryEnabled} onValueChange={(value) => void saveSettings({ chatHistoryEnabled: value })} />
+            <PreferenceRow label="Chat history" color={colors.ink}>
+              <Switch value={Boolean(settings.chatHistoryEnabled)} onValueChange={(value) => void saveSettings({ chatHistoryEnabled: value })} />
             </PreferenceRow>
-            <PreferenceRow label={`Language: ${settings.language}`}>
+            <PreferenceRow label={`Language: ${settings.language ?? 'en'}`} color={colors.ink}>
               <PreferenceButton label="Change" onPress={() => void saveSettings({ language: nextLanguage(settings.language) })} colors={colors} />
             </PreferenceRow>
-            <PreferenceRow label={`Export format: ${settings.exportFormat.toUpperCase()}`}>
+            <PreferenceRow label={`Export format: ${(settings.exportFormat ?? 'json').toUpperCase()}`} color={colors.ink}>
               <PreferenceButton label="Change" onPress={() => void saveSettings({ exportFormat: nextExportFormat(settings.exportFormat) })} colors={colors} />
             </PreferenceRow>
-            <PreferenceRow label={`Model temperature: ${settings.modelTemperature.toFixed(1)}`}>
-              <PreferenceButton label="Adjust" onPress={() => void saveSettings({ modelTemperature: settings.modelTemperature >= 1 ? 0 : Math.min(1, settings.modelTemperature + 0.1) })} colors={colors} />
+            <PreferenceRow label={`Model temperature: ${(typeof settings.modelTemperature === 'number' ? settings.modelTemperature : 0.7).toFixed(1)}`} color={colors.ink}>
+              <PreferenceButton label="Adjust" onPress={() => void saveSettings({ modelTemperature: settings.modelTemperature >= 1 ? 0 : Math.min(1, (settings.modelTemperature ?? 0.7) + 0.1) })} colors={colors} />
             </PreferenceRow>
           </>
         )}
@@ -130,7 +163,7 @@ export default function SettingsScreen() {
             {subscription?.status === 'past_due' ? (
               <Text style={{ color: colors.signal }}>Payment past due — access continues until it&apos;s resolved.</Text>
             ) : null}
-            {subscription?.planType !== 'Free' && subscription?.cancelAtPeriodEnd && (subscription.renewalDate ?? subscription.expiryDate ?? subscription.expiresAt) ? (
+            {subscription?.planType && subscription.planType !== 'Free' && subscription.cancelAtPeriodEnd && (subscription.renewalDate ?? subscription.expiryDate ?? subscription.expiresAt) ? (
               <Text style={{ color: colors.icon }}>
                 Cancels on {new Date(subscription.renewalDate ?? subscription.expiryDate ?? subscription.expiresAt!).toLocaleDateString()}.
               </Text>
@@ -148,7 +181,7 @@ export default function SettingsScreen() {
           }}
           style={styles.manageButton}
         />
-        {subscription?.planType !== 'Free' && subscription?.cancelAtPeriodEnd !== true ? (
+        {subscription && subscription.planType && subscription.planType !== 'Free' && !subscription.cancelAtPeriodEnd ? (
           <Button label="Cancel subscription" variant="outline" onPress={() => void handleCancelSubscription()} loading={cancelling} style={styles.manageButton} />
         ) : null}
         {subscriptionQuery.data?.subscription ? (
@@ -163,10 +196,10 @@ export default function SettingsScreen() {
   );
 }
 
-function PreferenceRow({ label, children }: { label: string; children: React.ReactNode }) {
+function PreferenceRow({ label, color, children }: { label: string; color?: string; children: React.ReactNode }) {
   return (
     <View style={styles.preferenceRow}>
-      <Text style={styles.preferenceLabel}>{label}</Text>
+      <Text style={[styles.preferenceLabel, color ? { color } : null]}>{label}</Text>
       {children}
     </View>
   );

@@ -7,19 +7,72 @@ export type PlanType = 'Free' | 'Farmers' | 'Government' | 'NGOs' | 'Agribusines
 
 export type BillingFrequency = 'monthly' | 'quarterly' | 'yearly';
 
+export interface UserAcknowledgements {
+  privacyPolicy: boolean;
+  termsOfUse: boolean;
+  knowledgeCentre: boolean;
+}
+
+export type OnboardingRole =
+  | 'Farmer'
+  | 'Cooperative Leader'
+  | 'Extension Agent'
+  | 'Policy Analyst'
+  | 'Government Official'
+  | 'NGO / Development Practitioner'
+  | 'Researcher / Academic'
+  | 'Agribusiness Professional'
+  | 'Financial / Investment Analyst'
+  | 'Consultant'
+  | 'Student'
+  | 'Journalist / Media Professional'
+  | 'Technology / Data Professional'
+  | 'Other';
+
+export interface OnboardingInput {
+  role: string;
+  organization?: string | null;
+  intendedUsage: string;
+  acknowledgements: UserAcknowledgements;
+}
+
+export interface OnboardingResponse {
+  success: boolean;
+  message: string;
+  user: User;
+}
+
 export interface User {
   id: string;
   email: string;
   name: string;
   country: string | null;
+  organization?: string | null;
+  profession?: string | null;
+  role?: string | null;
+  intendedUsage?: string | null;
+  termsAcceptedAt?: string | null;
+  acknowledgements?: UserAcknowledgements | null;
+  emailVerified?: boolean;
   hasPassword?: boolean;
   profileComplete?: boolean;
+  createdAt?: string;
+}
+
+export interface PromptItem {
+  id: string;
+  question: string;
+  answer: string;
+  chatId: string;
+  createdAt: string;
 }
 
 export interface AuthResponse {
+  success?: boolean;
   token: string;
   user: User;
-  profileComplete: boolean;
+  profileComplete?: boolean;
+  message?: string;
 }
 
 export interface UsageInfo {
@@ -148,12 +201,23 @@ export interface Plan {
 }
 
 export interface Subscription {
+  id?: string;
   planType: PlanType;
   status: 'active' | 'past_due' | 'canceled' | 'inactive';
-  expiresAt: string | null;
-  expiryDate?: string | null;
+  billingFrequency?: BillingFrequency;
+  price?: number;
+  monthlyPrice?: number;
+  billingOption?: PlanBillingOption;
+  billingOptions?: PlanBillingOption[];
+  queriesPerMonth?: number | null;
+  queriesUsedThisMonth?: number;
+  monthResetDate?: string | null;
   renewalDate?: string | null;
-  cancelAtPeriodEnd: boolean;
+  expiresAt?: string | null;
+  expiryDate?: string | null;
+  isActive?: boolean;
+  cancelAtPeriodEnd?: boolean;
+  usage?: UsageInfo;
 }
 
 export interface UserSettings {
@@ -171,6 +235,7 @@ export interface ApiErrorBody {
   // { message: "..." } — docs/api.md flags the backend's error shape as inconsistent.
   error?: string;
   code?: string;
+  missing?: string[];
   errors?: Record<string, string[]>;
   usage?: UsageInfo;
 }
