@@ -29,11 +29,13 @@ export function PlanCard({ plan, onSelect, loading, storePrice, unavailable, bil
   const quarterly = plan.billingOptions.find((o) => o.billingFrequency === 'quarterly');
   const yearly = plan.billingOptions.find((o) => o.billingFrequency === 'yearly');
   const selectedOption = plan.billingOptions.find((option) => option.billingFrequency === billingFrequency);
+  // Monthly uses plan.localPrice; quarterly and yearly use the selected option's monthly equivalent.
+  const localMonthly = billingFrequency === 'monthly' ? plan.localPrice : selectedOption?.localEquivalentMonthlyPrice ?? null;
   const localNote = (() => {
     if (isFree) return null;
     const local = plan.localPricing;
     if (local.requestedCurrency === plan.currency) return null;
-    if (local.available && plan.localPrice != null) return `� ${local.requestedCurrency} ${plan.localPrice.toFixed(2)} / mo (approximate)`;
+    if (local.available && localMonthly?.amount != null) return `≈ ${localMonthly.currency} ${localMonthly.amount.toFixed(2)} / mo (approximate)`;
     if (local.reason === 'unsupported_currency') return "Local pricing isn't available for this currency yet.";
     if (local.reason === 'exchange_rate_unavailable') return 'Local pricing is temporarily unavailable.';
     return null;

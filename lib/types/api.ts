@@ -154,6 +154,14 @@ export interface ShareResponse {
 // { plans: [...] } — see docs/api.md). No singlePerspective field exists; the four
 // single-perspective plans are simply named after their perspective (see
 // lib/subscriptions/planPerspective.ts).
+// Approximate display price in the requested currency. Never sent to payment endpoints —
+// Stripe always charges the USD price.
+export interface LocalPrice {
+  amount: number;
+  currency: string;
+  isEstimate: boolean;
+}
+
 export interface PlanBillingOption {
   billingFrequency: BillingFrequency;
   label: string;
@@ -165,8 +173,8 @@ export interface PlanBillingOption {
   freeMonths?: number;
   price: number;
   equivalentMonthlyPrice: number;
-  localPrice: number | null;
-  localEquivalentMonthlyPrice: number | null;
+  localPrice: LocalPrice | null;
+  localEquivalentMonthlyPrice: LocalPrice | null;
 }
 
 export interface PlanLocalPricing {
@@ -190,7 +198,7 @@ export interface Plan {
   price: number;
   monthlyPrice: number;
   currency: string;
-  localPrice: number | null;
+  localPrice: LocalPrice | null;
   billingOptions: PlanBillingOption[];
   localPricing: PlanLocalPricing;
   exchangeRate: PlanExchangeRate;
