@@ -10,12 +10,15 @@ interface ComposerProps {
   onSend: () => void;
   sending: boolean;
   disabled?: boolean;
+  /** Seconds left on an AI_RATE_LIMITED cooldown; 0 means none. */
+  cooldownSeconds?: number;
 }
 
-export function Composer({ value, onChangeText, onSend, sending, disabled }: ComposerProps) {
+export function Composer({ value, onChangeText, onSend, sending, disabled, cooldownSeconds = 0 }: ComposerProps) {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
-  const canSend = !disabled && !!value.trim();
+  const coolingDown = cooldownSeconds > 0;
+  const canSend = !disabled && !coolingDown && !!value.trim();
 
   const handleSend = () => {
     if (!canSend) return;
@@ -37,7 +40,7 @@ export function Composer({ value, onChangeText, onSend, sending, disabled }: Com
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Send"
+          accessibilityLabel={coolingDown ? `Send, available in ${cooldownSeconds} seconds` : 'Send'}
           onPress={handleSend}
           disabled={!canSend || sending}
           style={[styles.sendButton, { backgroundColor: colors.field, opacity: canSend ? 1 : 0.4 }]}
@@ -46,7 +49,7 @@ export function Composer({ value, onChangeText, onSend, sending, disabled }: Com
         </Pressable>
       </View>
       <Text style={[styles.disclaimer, { color: colors.icon }]}>
-        Ask ADZA can make mistakes. Verify important information.
+        {coolingDown ? `You can send again in ${cooldownSeconds}s.` : 'Ask ADZA can make mistakes. Verify important information.'}
       </Text>
     </View>
   );

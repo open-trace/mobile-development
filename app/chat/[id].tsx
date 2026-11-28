@@ -22,9 +22,8 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useChatThread } from '@/hooks/use-chat-thread';
 import { usePerspectiveAccess } from '@/hooks/use-perspective-access';
 import { useThemeToggle } from '@/hooks/use-theme-toggle';
-import { ApiError } from '@/lib/api/client';
-import { describeError } from '@/lib/api/errorMessages';
-import { getArtifactDownloadUrl, sendMessage as sendChatMessage, submitFeedback } from '@/lib/api/chats';
+import { describeError, isAiServiceError, isCreditLimitError } from '@/lib/api/errorMessages';
+import { getArtifactDownloadLink, sendMessage as sendChatMessage, submitFeedback } from '@/lib/api/chats';
 import { useSession } from '@/lib/auth/SessionContext';
 import type { ChatMessage, ChatWithMessages, Perspective, UsageInfo } from '@/lib/types/api';
 
@@ -53,6 +52,10 @@ export default function ChatThreadScreen() {
   // for every conversation's first reply.
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(streamId ?? null);
   const [regeneratingId, setRegeneratingId] = useState<string | null>(null);
+  // AI_RATE_LIMITED cooldown, stored as a deadline so it stays right if the app is backgrounded.
+  const [retryDeadline, setRetryDeadline] = useState<number | null>(null);
+  const [retrySeconds, setRetrySeconds] = useState(0);
+  const coolingDown = retrySeconds > 0;
 
   const serverMessages = chatQuery.data?.messages ?? [];
   const messages = isNew ? (pendingUserMessage ? [pendingUserMessage] : []) : serverMessages;
@@ -70,9 +73,28 @@ export default function ChatThreadScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNew, chatQuery.data]);
 
+  useEffect(() => {
+    if (retryDeadline === null) return;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((retryDeadline - Date.now()) / 1000));
+      setRetrySeconds(left);
+      if (left === 0) {
+        setRetryDeadline(null);
+        setError(null); // the rate-limit banner is no longer true
+      }
+    };
+    tick();
+    const timer = setInterval(tick, 500);
+    return () => clearInterval(timer);
+  }, [retryDeadline]);
+
+  // Puts a failed question back in the composer (CLAUDE.md §8), unless the user has
+  // already started typing something new while the request was in flight.
+  const restoreDraft = (text: string) => setDraft((current) => (current.trim() ? current : text));
+
   const handleSend = async () => {
     const text = draft.trim();
-    if (!text || sending) return;
+    if (!text || sending || coolingDown) return;
     setError(null);
     if (!perspective) {
       setError('Choose a perspective before sending.');
@@ -111,6 +133,7 @@ export default function ChatThreadScreen() {
         });
       } catch (err) {
         setPendingUserMessage(null);
+        restoreDraft(text);
         handleSendError(err);
       }
       return;
@@ -122,12 +145,18 @@ export default function ChatThreadScreen() {
       if (result.usage) setUsage(result.usage);
       if (result.message) setStreamingMessageId(result.message.id);
     } catch (err) {
+      restoreDraft(text);
       handleSendError(err);
     }
   };
 
   const handleSendError = (err: unknown) => {
-    if (err instanceof ApiError && err.status === 429) {
+    if (isAiServiceError(err)) {
+      // Not charged and not the monthly limit: show the server's message and let them retry.
+      if (err.code === 'AI_RATE_LIMITED' && err.retryAfter && err.retryAfter > 0) {
+        setRetryDeadline(Date.now() + err.retryAfter * 1000);
+      }
+    } else if (isCreditLimitError(err)) {
       if (err.usage) setUsage(err.usage);
       setCreditsExhausted(true);
     }
@@ -149,7 +178,12 @@ export default function ChatThreadScreen() {
   };
 
   const handleDownloadArtifact = async (messageId: string, artifactId: string) => {
-    await WebBrowser.openBrowserAsync(getArtifactDownloadUrl(messageId, artifactId));
+    try {
+      const { url } = await getArtifactDownloadLink(messageId, artifactId);
+      await WebBrowser.openBrowserAsync(url);
+    } catch (err) {
+      setError(describeError(err));
+    }
   };
 
   // Re-sends the question that produced `assistantMessage` and swaps its answer in place. Goes
@@ -268,7 +302,7 @@ export default function ChatThreadScreen() {
                   message={item}
                   onOpenCitations={() => setCitationMessage(item)}
                   animate={item.id === streamingMessageId}
-                  onRegenerate={isLastAssistantReply ? () => handleRegenerate(item) : undefined}
+                  onRegenerate={isLastAssistantReply && !coolingDown ? () => handleRegenerate(item) : undefined}
                   regenerating={regeneratingId === item.id}
                   onFeedback={item.role === 'assistant' ? handleFeedback : undefined}
                   onDownloadArtifact={item.role === 'assistant' ? handleDownloadArtifact : undefined}
@@ -279,7 +313,14 @@ export default function ChatThreadScreen() {
           />
         )}
 
-        <Composer value={draft} onChangeText={setDraft} onSend={handleSend} sending={sending} disabled={creditsExhausted} />
+        <Composer
+          value={draft}
+          onChangeText={setDraft}
+          onSend={handleSend}
+          sending={sending}
+          disabled={creditsExhausted}
+          cooldownSeconds={retrySeconds}
+        />
       </KeyboardAvoidingView>
 
       <CitationSheet
