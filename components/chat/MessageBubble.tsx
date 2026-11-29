@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MarkdownText } from '@/components/chat/MarkdownText';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -48,6 +48,18 @@ export function MessageBubble({
   const [feedback, setFeedback] = useState<MessageFeedback | null>(message.metadata?.feedback ?? null);
   const [feedbackPending, setFeedbackPending] = useState(false);
   const copiedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  // One download at a time, so a double tap doesn't request two signed links.
+  const handleDownload = async (artifactId: string) => {
+    if (!onDownloadArtifact || downloadingId) return;
+    setDownloadingId(artifactId);
+    try {
+      await onDownloadArtifact(message.id, artifactId);
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   useEffect(() => {
     return () => {
@@ -200,12 +212,18 @@ export function MessageBubble({
           {artifacts.map((artifact) => (
             <Pressable
               key={artifact.id}
-              onPress={() => onDownloadArtifact(message.id, artifact.id)}
+              onPress={() => handleDownload(artifact.id)}
+              disabled={!!downloadingId}
               accessibilityRole="button"
               accessibilityLabel={`Download ${artifact.filename}`}
+              accessibilityState={{ busy: downloadingId === artifact.id }}
               style={[styles.artifactButton, { borderColor: colors.border }]}
             >
-              <IconSymbol name="arrow.down.circle" size={15} color={colors.field} />
+              {downloadingId === artifact.id ? (
+                <ActivityIndicator size="small" color={colors.field} />
+              ) : (
+                <IconSymbol name="arrow.down.circle" size={15} color={colors.field} />
+              )}
               <Text style={[styles.artifactLabel, { color: colors.field }]}>
                 {artifact.filename}
               </Text>
@@ -281,7 +299,7 @@ const styles = StyleSheet.create({
     borderRadius: Radii.sm,
     flexDirection: 'row',
     gap: 4,
-    minHeight: 36,
+    minHeight: 44,
     paddingHorizontal: Spacing.sm,
   },
   artifactLabel: {

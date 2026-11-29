@@ -1,11 +1,17 @@
 // Shapes transcribed from docs/api.md. Fields marked "assumed" there are marked here too —
 // tighten once confirmed against the real backend.
 
-export type Perspective = 'Government' | 'NGOs' | 'Agribusinesses' | 'Farmers';
+export type Perspective = "Government" | "NGOs" | "Agribusinesses" | "Farmers";
 
-export type PlanType = 'Free' | 'Farmers' | 'Government' | 'NGOs' | 'Agribusinesses' | 'Integrated';
+export type PlanType =
+  | "Free"
+  | "Farmers"
+  | "Government"
+  | "NGOs"
+  | "Agribusinesses"
+  | "Integrated";
 
-export type BillingFrequency = 'monthly' | 'quarterly' | 'yearly';
+export type BillingFrequency = "monthly" | "quarterly" | "yearly";
 
 export interface UserAcknowledgements {
   privacyPolicy: boolean;
@@ -14,20 +20,20 @@ export interface UserAcknowledgements {
 }
 
 export type OnboardingRole =
-  | 'Farmer'
-  | 'Cooperative Leader'
-  | 'Extension Agent'
-  | 'Policy Analyst'
-  | 'Government Official'
-  | 'NGO / Development Practitioner'
-  | 'Researcher / Academic'
-  | 'Agribusiness Professional'
-  | 'Financial / Investment Analyst'
-  | 'Consultant'
-  | 'Student'
-  | 'Journalist / Media Professional'
-  | 'Technology / Data Professional'
-  | 'Other';
+  | "Farmer"
+  | "Cooperative Leader"
+  | "Extension Agent"
+  | "Policy Analyst"
+  | "Government Official"
+  | "NGO / Development Practitioner"
+  | "Researcher / Academic"
+  | "Agribusiness Professional"
+  | "Financial / Investment Analyst"
+  | "Consultant"
+  | "Student"
+  | "Journalist / Media Professional"
+  | "Technology / Data Professional"
+  | "Other";
 
 export interface OnboardingInput {
   role: string;
@@ -100,12 +106,22 @@ export interface AnswerConfidence {
 
 export interface Artifact {
   id: string;
-  kind: 'csv' | 'chart' | 'docx' | 'pdf' | 'html' | string;
+  kind: "csv" | "chart" | "docx" | "pdf" | "html" | string;
   filename: string;
   mimeType?: string;
   summary?: string;
   citationIds?: string[];
   byteSize?: number;
+}
+
+/**
+ * GET
+ * /chats/messages/:messageId/artifacts/:artifactId/download
+ */
+export interface ArtifactDownloadLink {
+  url: string;
+  filename: string;
+  expiresInSeconds: number;
 }
 
 export interface MessageFeedback {
@@ -123,7 +139,7 @@ export interface MessageMetadata {
 export interface ChatMessage {
   id: string;
   chatId: string;
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
   perspective: Perspective | null;
   metadata: MessageMetadata | null;
@@ -181,7 +197,7 @@ export interface PlanLocalPricing {
   requestedCurrency: string;
   available: boolean;
   isEstimate: boolean;
-  reason: 'unsupported_currency' | 'exchange_rate_unavailable' | null;
+  reason: "unsupported_currency" | "exchange_rate_unavailable" | null;
 }
 
 export interface PlanExchangeRate {
@@ -211,7 +227,7 @@ export interface Plan {
 export interface Subscription {
   id?: string;
   planType: PlanType;
-  status: 'active' | 'past_due' | 'canceled' | 'inactive';
+  status: "active" | "past_due" | "canceled" | "inactive";
   billingFrequency?: BillingFrequency;
   price?: number;
   monthlyPrice?: number;
@@ -229,12 +245,12 @@ export interface Subscription {
 }
 
 export interface UserSettings {
-  theme: 'light' | 'dark';
+  theme: "light" | "dark";
   notifications: boolean;
   chatHistoryEnabled: boolean;
-  language: 'en' | 'es' | 'fr' | 'de' | 'pt' | 'zh';
+  language: "en" | "es" | "fr" | "de" | "pt" | "zh";
   modelTemperature: number;
-  exportFormat: 'json' | 'pdf' | 'csv';
+  exportFormat: "json" | "pdf" | "csv";
 }
 
 export interface ApiErrorBody {
@@ -246,4 +262,5 @@ export interface ApiErrorBody {
   missing?: string[];
   errors?: Record<string, string[]>;
   usage?: UsageInfo;
+  retryAfter?: number;
 }
