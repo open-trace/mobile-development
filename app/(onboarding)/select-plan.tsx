@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { initStripe, useStripe } from '@stripe/stripe-react-native';
 
 import { Banner } from '@/components/ui/Banner';
@@ -30,6 +30,8 @@ export default function SelectPlanScreen() {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   const queryClient = useQueryClient();
+  // "inactive" when AuthGate sent the user here after a 402
+  const { reason } = useLocalSearchParams<{ reason?: string }>();
   const [currency, setCurrency] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -209,6 +211,7 @@ export default function SelectPlanScreen() {
 
       {error ? <View style={styles.banner}><Banner tone="error">{error}</Banner></View> : null}
       {notice ? <View style={styles.banner}><Banner tone="info">{notice}</Banner></View> : null}
+      {reason === 'inactive' && !hasActiveSubscription ? <View style={styles.banner}><Banner tone="info">{"Your plan isn't active right now. Choose a plan to keep asking questions."}</Banner></View> : null}
 
       <View style={styles.currencyRow}>
         {SUPPORTED_CURRENCIES.map((code) => (
