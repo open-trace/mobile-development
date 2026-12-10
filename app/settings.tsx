@@ -12,7 +12,6 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { describeError } from '@/lib/api/errorMessages';
 import { cancelSubscription, getCurrentSubscription } from '@/lib/api/subscriptions';
 import { getSettings, updateSettings } from '@/lib/api/users';
-import { googlePlayProductIdForPlan } from '@/lib/subscriptions/googlePlay';
 import { useSession } from '@/lib/auth/SessionContext';
 
 export default function SettingsScreen() {
@@ -170,17 +169,6 @@ export default function SettingsScreen() {
             ) : null}
           </>
         )}
-        <Button
-          label="Manage subscription in Google Play"
-          variant="outline"
-          onPress={async () => {
-            const productId = googlePlayProductIdForPlan(subscription?.planType ?? 'Integrated');
-            if (!productId) return;
-            const { deepLinkToSubscriptions } = await import('expo-iap');
-            await deepLinkToSubscriptions({ skuAndroid: productId, packageNameAndroid: 'com.askadza.app' });
-          }}
-          style={styles.manageButton}
-        />
         {subscription && subscription.planType && subscription.planType !== 'Free' && !subscription.cancelAtPeriodEnd ? (
           <Button label="Cancel subscription" variant="outline" onPress={() => void handleCancelSubscription()} loading={cancelling} style={styles.manageButton} />
         ) : null}

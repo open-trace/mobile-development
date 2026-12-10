@@ -24,9 +24,22 @@ export async function selectPlan(input: { planType: PlanType; billingFrequency?:
   return { subscription: raw?.subscription ?? (raw?.planType ? (raw as Subscription) : null) };
 }
 
-export async function upgradePlan(input: { planType: PlanType; billingFrequency?: BillingFrequency }) {
-  const raw = await api.post<{ subscription?: Subscription } & Partial<Subscription>>('/payments/upgrade', input);
-  return { subscription: raw?.subscription ?? (raw?.planType ? (raw as Subscription) : null) };
+/**
+ * POST /payments/upgrade answers one of two ways:
+ * - "updated": the change is already applied, so just refetch the subscription.
+ * - "pending_payment": confirm clientSecret with Stripe, same as a new subscription.
+ */
+export interface UpgradeResponse {
+  status: 'updated' | 'pending_payment';
+  message?: string;
+  subscription?: Subscription;
+  clientSecret?: string;
+  paymentIntentId?: string;
+  publishableKey?: string;
+}
+
+export function upgradePlan(input: { planType: PlanType; billingFrequency?: BillingFrequency }) {
+  return api.post<UpgradeResponse>('/payments/upgrade', input);
 }
 
 export interface PaymentIntentResponse {
