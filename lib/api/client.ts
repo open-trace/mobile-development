@@ -1,7 +1,7 @@
 import NetInfo from "@react-native-community/netinfo";
 import Constants from "expo-constants";
 
-import { emitUnauthorized } from "@/lib/api/authEvents";
+import { emitGateBlocked, emitUnauthorized } from "@/lib/api/authEvents";
 import type { ApiErrorBody } from "@/lib/types/api";
 
 const extra = Constants.expoConfig?.extra as
@@ -133,6 +133,10 @@ export async function apiRequest<T>(
     // skipAuth endpoint (login, signup, etc.) is just "wrong credentials", a normal inline form
     // error, not a reason to clear an existing session or bounce to the login screen.
     if (response.status === 401 && !skipAuth) emitUnauthorized();
+    // send the user back to the step the backend says is missing
+    if (response.status === 403 && errorBody?.code === "COUNTRY_REQUIRED") emitGateBlocked("country");
+    if (response.status === 403 && errorBody?.code === "ONBOARDING_REQUIRED") emitGateBlocked("onboarding");
+    if (response.status === 402) emitGateBlocked("subscription");
     throw new ApiError(response.status, errorBody);
   }
 

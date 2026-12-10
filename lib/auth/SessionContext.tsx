@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { onUnauthorized } from '@/lib/api/authEvents';
+import { onGateBlocked, onUnauthorized } from '@/lib/api/authEvents';
 import * as authApi from '@/lib/api/auth';
 import { ApiError, setAuthToken } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/queryClient';
@@ -116,6 +116,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setStatus('signedOut');
       queryClient.clear();
+    });
+  }, []);
+
+  // clear the field AuthGate checks so it redirects to that step
+  useEffect(() => {
+    return onGateBlocked((gate) => {
+      if (gate === 'country') {
+        SecureStore.deleteItemAsync(COUNTRY_CONFIRMED_KEY).catch(() => {});
+        setCountryConfirmed(false);
+        setUser((current) => (current ? { ...current, country: null } : current));
+      }
+      if (gate === 'onboarding') {
+        setUser((current) => (current ? { ...current, termsAcceptedAt: null } : current));
+      }
     });
   }, []);
 

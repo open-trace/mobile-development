@@ -6,13 +6,14 @@ import { Redirect, Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { StripeProvider } from '@stripe/stripe-react-native';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAuthDeepLink } from '@/hooks/use-auth-deep-link';
+import { onGateBlocked } from '@/lib/api/authEvents';
 import { queryClient } from '@/lib/api/queryClient';
 import { STRIPE_PUBLISHABLE_KEY } from '@/lib/api/client';
 import { isActive as fetchIsActive } from '@/lib/api/subscriptions';
@@ -38,6 +39,21 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     staleTime: 60_000,
   });
 
+  // set after a 402 so the plan screen can show why the user is there
+  const [subscriptionLapsed, setSubscriptionLapsed] = useState(false);
+  const isActive = subscriptionQuery.data?.isActive;
+  useEffect(() => {
+    return onGateBlocked((gate) => {
+      if (gate !== 'subscription') return;
+      setSubscriptionLapsed(true);
+      // gate 3 redirects only if is-active really comes back false
+      void queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
+    });
+  }, []);
+  useEffect(() => {
+    if (isActive || status === 'signedOut') setSubscriptionLapsed(false);
+  }, [isActive, status]);
+
   // /share/[token], /privacy, and the (auth) group are exempt from every gate.
   if (isShareRoute || isPrivacyRoute) return <>{children}</>;
 
@@ -60,7 +76,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   if (subscriptionQuery.isPending) return null;
   if (subscriptionQuery.data?.isActive === false) {
     if (topSegment !== '(onboarding)' || secondSegment !== 'select-plan') {
-      return <Redirect href="/(onboarding)/select-plan" />;
+      return <Redirect href={subscriptionLapsed ? { pathname: '/(onboarding)/select-plan', params: { reason: 'inactive' } } : '/(onboarding)/select-plan'} />;
     }
     return <>{children}</>;
   }
