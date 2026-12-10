@@ -13,7 +13,7 @@ import { Colors, Fonts, Radii, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { ApiError } from '@/lib/api/client';
 import { describeError } from '@/lib/api/errorMessages';
-import { completeOnboarding } from '@/lib/api/users';
+import { completeOnboarding, getMe } from '@/lib/api/users';
 import { useSession } from '@/lib/auth/SessionContext';
 
 export default function OnboardingScreen() {
@@ -91,10 +91,11 @@ export default function OnboardingScreen() {
         },
       });
 
-      if (response.user) {
-        await updateUser(response.user);
-      }
-      router.replace('/chat/new');
+      // Saving the user with termsAcceptedAt set is what moves AuthGate on to chat: it
+      // redirects by itself. Navigating here as well raced that redirect and fired a REPLACE
+      // after the navigator had been swapped out. If the response has no user, fetch it.
+      const user = response.user ?? (await getMe()).user;
+      if (user) await updateUser(user);
     } catch (err) {
       if (err instanceof ApiError && err.missing) {
         setMissingBoxes(err.missing);
